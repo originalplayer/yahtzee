@@ -431,6 +431,8 @@
 </div>
 
 <script>
+  const STORAGE_KEY = 'yahtzeeStateV2';
+
   const CATEGORIES = [
     { section: 'Upper Section' },
     { id: 'ones', name: 'Aces (1s)', sub: 'Count & add only 1s', type: 'dice', face: 1 },
@@ -453,18 +455,21 @@
     { calc: 'grandTotal', name: 'GRAND TOTAL' }
   ];
 
-  let state = JSON.parse(localStorage.getItem('yahtzeeState')) || {
+  // Clean up legacy two-player default storage if present
+  localStorage.removeItem('yahtzeeState');
+
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     started: false,
     players: [
       { name: 'Player 1', scores: {} }
     ]
   };
 
-  let setupNames = state.players.map(p => p.name);
+  let setupNames = state.players.length ? state.players.map(p => p.name) : ['Player 1'];
   let activeEdit = null;
 
   function saveState() {
-    localStorage.setItem('yahtzeeState', JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
   /* --- Front Page / Setup Logic --- */
@@ -634,7 +639,7 @@
     } else if (cat.type === 'sum') {
       html += '<div class="sum-grid">';
       html += `<button class="opt-btn scratch" onclick="setScore(0)">0 (Scratch)</button>`;
-      for (let i = 1; i <= 30; i++) {
+      for (let i = 5; i <= 30; i++) {
         html += `<button class="opt-btn primary" onclick="setScore(${i})">${i}</button>`;
       }
       html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
@@ -677,8 +682,24 @@
     }
   }
 
+  /* --- Service Worker: Check for Server Updates Automatically --- */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      reg.update();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update();
+        }
+      });
+    }).catch(() => {});
   }
 
   if (state.started) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yahtzee-pwa-v2';
+const CACHE_NAME = 'yahtzee-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,17 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.all(
+        ASSETS.map(url =>
+          fetch(new Request(url, { cache: 'reload' })).then(response => {
+            if (response.ok) {
+              return cache.put(url, response);
+            }
+          })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -21,8 +31,19 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+// Network-First Strategy: Always fetch latest from server, fall back to cache only if offline
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
+    fetch(new Request(event.request, { cache: 'no-cache' }))
+      .then(networkResponse => {
+        if (networkResponse && networkResponse.ok) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
