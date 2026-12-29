@@ -129,6 +129,7 @@
     /* Setup Screen Styles */
     .setup-container {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       width: 100%;
       max-width: 500px;
@@ -224,9 +225,38 @@
       font-weight: 700;
     }
 
-    /* Scorecard Table Styles - 2D Scroll Container with Sticky Top & Left */
-    .table-container {
+    /* Scorecard Layout: Separate Sticky Header + Vertical/Horizontal Scroll Area */
+    .game-view {
       flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .header-scroll {
+      flex-shrink: 0;
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+      z-index: 30;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .header-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .body-scroll {
+      flex: 1;
+      min-height: 0;
       width: 100%;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
@@ -236,7 +266,7 @@
       -ms-overflow-style: none;
     }
 
-    .table-container::-webkit-scrollbar {
+    .body-scroll::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
@@ -259,20 +289,15 @@
       white-space: nowrap;
     }
 
-    th:last-child, td:last-child {
-      border-right: none;
-    }
-
-    /* Sticky Top Header Row (Player Names) */
-    thead th {
-      position: -webkit-sticky;
-      position: sticky;
-      top: 0;
+    th {
+      border-bottom: none;
       background: var(--surface);
       font-weight: 700;
       padding: 10px 6px;
-      z-index: 30;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    th:last-child, td:last-child {
+      border-right: none;
     }
 
     /* Sticky Left Column (Categories) */
@@ -292,12 +317,8 @@
       box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
     }
 
-    /* Top-Left Corner Cell stays pinned both vertically and horizontally */
-    thead th:first-child {
-      top: 0;
-      left: 0;
-      z-index: 40;
-      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.1);
+    th:first-child {
+      z-index: 25;
     }
 
     /* Shrink-to-fit input using explicit character width + hidden span measurement */
@@ -524,8 +545,13 @@
 </div>
 
 <!-- Scorecard View -->
-<div id="gameView" class="table-container hidden">
-  <table id="scorecard"></table>
+<div id="gameView" class="game-view hidden">
+  <div id="headerScroll" class="header-scroll">
+    <table id="scorecardHeader"></table>
+  </div>
+  <div id="bodyScroll" class="body-scroll">
+    <table id="scorecardBody"></table>
+  </div>
 </div>
 
 <span id="measureSpan" class="measure-span"></span>
@@ -594,9 +620,59 @@
     return Math.ceil(span.getBoundingClientRect().width) + 6;
   }
 
+  function syncColumnWidths() {
+    const headerRow = document.querySelector('#scorecardHeader tr');
+    const bodyRows = document.querySelectorAll('#scorecardBody tr');
+    if (!headerRow) return;
+
+    const ths = headerRow.children;
+    for (let i = 1; i < ths.length; i++) {
+      ths[i].style.width = '';
+      ths[i].style.minWidth = '';
+    }
+    bodyRows.forEach(row => {
+      for (let i = 1; i < row.children.length; i++) {
+        row.children[i].style.width = '';
+        row.children[i].style.minWidth = '';
+      }
+    });
+
+    for (let i = 1; i < ths.length; i++) {
+      const colWidth = Math.ceil(ths[i].getBoundingClientRect().width);
+      ths[i].style.width = colWidth + 'px';
+      ths[i].style.minWidth = colWidth + 'px';
+      bodyRows.forEach(row => {
+        if (row.children[i]) {
+          row.children[i].style.width = colWidth + 'px';
+          row.children[i].style.minWidth = colWidth + 'px';
+        }
+      });
+    }
+  }
+
   function sizeNameInput(input) {
     input.style.width = measureTextWidth(input.value) + 'px';
+    syncColumnWidths();
   }
+
+  // Keep horizontal scroll in sync between pinned player header and scorecard body
+  const headerScrollEl = document.getElementById('headerScroll');
+  const bodyScrollEl = document.getElementById('bodyScroll');
+  let syncingScroll = false;
+
+  headerScrollEl.addEventListener('scroll', () => {
+    if (syncingScroll) return;
+    syncingScroll = true;
+    bodyScrollEl.scrollLeft = headerScrollEl.scrollLeft;
+    requestAnimationFrame(() => { syncingScroll = false; });
+  });
+
+  bodyScrollEl.addEventListener('scroll', () => {
+    if (syncingScroll) return;
+    syncingScroll = true;
+    headerScrollEl.scrollLeft = bodyScrollEl.scrollLeft;
+    requestAnimationFrame(() => { syncingScroll = false; });
+  });
 
   /* --- Front Page / Setup Logic --- */
   function renderSetup() {
@@ -687,29 +763,31 @@
   }
 
   function renderScorecard() {
-    const table = document.getElementById('scorecard');
-    let html = '<thead><tr><th>Category</th>';
-    
+    const headerTable = document.getElementById('scorecardHeader');
+    const bodyTable = document.getElementById('scorecardBody');
+
+    let headerHtml = '<thead><tr><th>Category</th>';
     state.players.forEach((p, idx) => {
       const safeName = p.name.replace(/"/g, '&quot;');
       const w = measureTextWidth(p.name);
-      html += `<th><input class="player-name" style="width:${w}px" value="${safeName}" oninput="sizeNameInput(this)" onchange="renamePlayer(${idx}, this.value)" /></th>`;
+      headerHtml += `<th><input class="player-name" style="width:${w}px" value="${safeName}" oninput="sizeNameInput(this)" onchange="renamePlayer(${idx}, this.value)" /></th>`;
     });
-    html += '</tr></thead><tbody>';
+    headerHtml += '</tr></thead>';
 
+    let bodyHtml = '<tbody>';
     CATEGORIES.forEach(cat => {
       if (cat.section) {
-        html += `<tr class="section-header"><td>${cat.section}</td>`;
+        bodyHtml += `<tr class="section-header"><td>${cat.section}</td>`;
         state.players.forEach(() => {
-          html += `<td></td>`;
+          bodyHtml += `<td></td>`;
         });
-        html += `</tr>`;
+        bodyHtml += `</tr>`;
         return;
       }
 
       if (cat.calc) {
         const rowClass = cat.calc === 'grandTotal' ? 'grand-total' : 'total-row';
-        html += `<tr class="${rowClass}"><td>${cat.name}${cat.sub ? `<span class="subtext">${cat.sub}</span>` : ''}</td>`;
+        bodyHtml += `<tr class="${rowClass}"><td>${cat.name}${cat.sub ? `<span class="subtext">${cat.sub}</span>` : ''}</td>`;
 
         state.players.forEach(p => {
           const totals = calcTotals(p.scores);
@@ -718,27 +796,31 @@
             const display = totals.upperBonus > 0
               ? `<span class="bonus-achieved">+35</span>`
               : `<span class="bonus-progress">${diff} away</span>`;
-            html += `<td>${display}</td>`;
+            bodyHtml += `<td>${display}</td>`;
           } else {
-            html += `<td>${totals[cat.calc]}</td>`;
+            bodyHtml += `<td>${totals[cat.calc]}</td>`;
           }
         });
-        html += '</tr>';
+        bodyHtml += '</tr>';
         return;
       }
 
-      html += `<tr><td>${cat.name}<span class="subtext">${cat.sub}</span></td>`;
+      bodyHtml += `<tr><td>${cat.name}<span class="subtext">${cat.sub}</span></td>`;
       state.players.forEach((p, pIdx) => {
         const val = p.scores[cat.id];
         const hasVal = val !== undefined && val !== null;
         const cellClass = hasVal ? (val === 0 ? 'score-cell zero' : 'score-cell filled') : 'score-cell';
-        html += `<td class="${cellClass}" onclick="openModal(${pIdx}, '${cat.id}')">${hasVal ? val : '&mdash;'}</td>`;
+        bodyHtml += `<td class="${cellClass}" onclick="openModal(${pIdx}, '${cat.id}')">${hasVal ? val : '&mdash;'}</td>`;
       });
-      html += '</tr>';
+      bodyHtml += '</tr>';
     });
 
-    html += '</tbody>';
-    table.innerHTML = html;
+    bodyHtml += '</tbody>';
+    headerTable.innerHTML = headerHtml;
+    bodyTable.innerHTML = bodyHtml;
+
+    syncColumnWidths();
+    headerScrollEl.scrollLeft = bodyScrollEl.scrollLeft;
   }
 
   function openModal(playerIdx, catId) {
