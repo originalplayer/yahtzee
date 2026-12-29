@@ -230,16 +230,17 @@
     th, td {
       border-bottom: 1px solid var(--border);
       border-right: 1px solid var(--border);
-      padding: 10px 10px;
+      padding: 10px 8px;
       text-align: center;
       font-size: 0.95rem;
-      min-width: 112px;
+      white-space: nowrap;
     }
 
     th:first-child, td:first-child {
-      width: 148px;
-      min-width: 148px;
-      max-width: 148px;
+      width: 145px;
+      min-width: 145px;
+      max-width: 145px;
+      white-space: normal;
       text-align: left;
       position: -webkit-sticky;
       position: sticky;
@@ -254,23 +255,44 @@
     th {
       background: var(--surface);
       font-weight: 700;
-      padding: 12px 8px;
+      padding: 10px 6px;
     }
 
     th:first-child {
       z-index: 25;
     }
 
+    /* Auto-sizing wrapper so input shrinks/grows to exact text width */
+    .name-sizer {
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+      min-width: 54px;
+      max-width: 140px;
+      position: relative;
+    }
+
+    .name-sizer::after {
+      content: attr(data-value) " ";
+      visibility: hidden;
+      white-space: pre;
+      grid-area: 1 / 1;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 2px 6px;
+    }
+
     .player-name {
+      grid-area: 1 / 1;
       width: 100%;
-      min-width: 92px;
+      min-width: 0;
       border: none;
       background: transparent;
       color: var(--text);
       font-weight: 700;
       font-size: 0.95rem;
       text-align: center;
-      padding: 2px 4px;
+      padding: 2px 6px;
     }
 
     .section-header td {
@@ -619,7 +641,8 @@
     let html = '<thead><tr><th>Category</th>';
     
     state.players.forEach((p, idx) => {
-      html += `<th><input class="player-name" value="${p.name.replace(/"/g, '&quot;')}" onchange="renamePlayer(${idx}, this.value)" /></th>`;
+      const safeName = p.name.replace(/"/g, '&quot;');
+      html += `<th><span class="name-sizer" data-value="${safeName}"><input class="player-name" value="${safeName}" oninput="this.parentNode.dataset.value = this.value" onchange="renamePlayer(${idx}, this.value)" /></span></th>`;
     });
     html += '</tr></thead><tbody>';
 
@@ -728,8 +751,10 @@
   }
 
   function renamePlayer(idx, newName) {
-    state.players[idx].name = newName.trim() || `Player ${idx + 1}`;
+    const clean = newName.trim() || `Player ${idx + 1}`;
+    state.players[idx].name = clean;
     saveState();
+    renderScorecard();
   }
 
   function resetGame() {
