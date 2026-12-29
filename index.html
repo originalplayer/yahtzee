@@ -316,7 +316,36 @@
       background: var(--surface);
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 6px;
       white-space: nowrap;
+    }
+
+    .cat-cell.help-clickable {
+      cursor: pointer;
+    }
+
+    .cat-cell.help-clickable:active {
+      opacity: 0.65;
+    }
+
+    .help-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      color: var(--subtext);
+      font-size: 0.65rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .grand-total .help-dot {
+      border-color: rgba(255, 255, 255, 0.5);
+      color: rgba(255, 255, 255, 0.9);
     }
 
     .header-row .cat-cell {
@@ -467,7 +496,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .modal-title {
@@ -531,6 +560,78 @@
       margin-top: 4px;
     }
 
+    /* Rule Helper Modal Content */
+    .help-desc {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .help-scoring {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .help-example-box {
+      background: var(--primary-light);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .help-example-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .dice-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .die-svg {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      color: var(--text);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+
+    .die-svg.highlight {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .help-example-result {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .help-example-score {
+      display: inline-block;
+      margin-top: 4px;
+      font-weight: 800;
+      color: var(--primary);
+      font-size: 1.05rem;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -575,7 +676,7 @@
 
 <span id="measureSpan" class="measure-span"></span>
 
-<!-- Score Picker Modal -->
+<!-- Score Picker & Rule Helper Modal -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
@@ -591,24 +692,236 @@
 
   const CATEGORIES = [
     { section: 'Upper Section' },
-    { id: 'ones', name: 'Aces (1s)', type: 'dice', face: 1 },
-    { id: 'twos', name: 'Twos (2s)', type: 'dice', face: 2 },
-    { id: 'threes', name: 'Threes (3s)', type: 'dice', face: 3 },
-    { id: 'fours', name: 'Fours (4s)', type: 'dice', face: 4 },
-    { id: 'fives', name: 'Fives (5s)', type: 'dice', face: 5 },
-    { id: 'sixes', name: 'Sixes (6s)', type: 'dice', face: 6 },
-    { calc: 'upperSub', name: 'Upper Subtotal' },
-    { calc: 'upperBonus', name: 'Bonus (+35)' },
+    {
+      id: 'ones',
+      name: 'Aces (1s)',
+      type: 'dice',
+      face: 1,
+      help: {
+        desc: 'Roll as many 1s as possible across your turn.',
+        scoring: 'Add together only the dice showing 1. All other dice are ignored.',
+        dice: [1, 1, 1, 4, 6],
+        highlight: [0, 1, 2],
+        calcText: '1 + 1 + 1',
+        scoreText: '3 points'
+      }
+    },
+    {
+      id: 'twos',
+      name: 'Twos (2s)',
+      type: 'dice',
+      face: 2,
+      help: {
+        desc: 'Roll as many 2s as possible across your turn.',
+        scoring: 'Add together only the dice showing 2. All other dice are ignored.',
+        dice: [2, 2, 2, 2, 5],
+        highlight: [0, 1, 2, 3],
+        calcText: '2 + 2 + 2 + 2',
+        scoreText: '8 points'
+      }
+    },
+    {
+      id: 'threes',
+      name: 'Threes (3s)',
+      type: 'dice',
+      face: 3,
+      help: {
+        desc: 'Roll as many 3s as possible across your turn.',
+        scoring: 'Add together only the dice showing 3. All other dice are ignored.',
+        dice: [3, 3, 3, 1, 6],
+        highlight: [0, 1, 2],
+        calcText: '3 + 3 + 3',
+        scoreText: '9 points'
+      }
+    },
+    {
+      id: 'fours',
+      name: 'Fours (4s)',
+      type: 'dice',
+      face: 4,
+      help: {
+        desc: 'Roll as many 4s as possible across your turn.',
+        scoring: 'Add together only the dice showing 4. All other dice are ignored.',
+        dice: [4, 4, 4, 2, 5],
+        highlight: [0, 1, 2],
+        calcText: '4 + 4 + 4',
+        scoreText: '12 points'
+      }
+    },
+    {
+      id: 'fives',
+      name: 'Fives (5s)',
+      type: 'dice',
+      face: 5,
+      help: {
+        desc: 'Roll as many 5s as possible across your turn.',
+        scoring: 'Add together only the dice showing 5. All other dice are ignored.',
+        dice: [5, 5, 5, 5, 3],
+        highlight: [0, 1, 2, 3],
+        calcText: '5 + 5 + 5 + 5',
+        scoreText: '20 points'
+      }
+    },
+    {
+      id: 'sixes',
+      name: 'Sixes (6s)',
+      type: 'dice',
+      face: 6,
+      help: {
+        desc: 'Roll as many 6s as possible across your turn.',
+        scoring: 'Add together only the dice showing 6. All other dice are ignored.',
+        dice: [6, 6, 6, 1, 4],
+        highlight: [0, 1, 2],
+        calcText: '6 + 6 + 6',
+        scoreText: '18 points'
+      }
+    },
+    {
+      calc: 'upperSub',
+      name: 'Upper Subtotal',
+      help: {
+        desc: 'Automatically totals your six Upper Section scores (Aces through Sixes).',
+        scoring: 'Aim for 63 or more (equivalent to rolling three of each number) to unlock the +35 Upper Bonus.',
+        dice: [3, 6, 9, 12, 15],
+        isNumbers: true,
+        highlight: [0, 1, 2, 3, 4],
+        calcText: '3 + 6 + 9 + 12 + 15 + 18',
+        scoreText: '63 points (Unlocks +35 Bonus!)'
+      }
+    },
+    {
+      calc: 'upperBonus',
+      name: 'Bonus (+35)',
+      help: {
+        desc: 'Reward for scoring 63 or more points in the Upper Section.',
+        scoring: 'Automatically awards +35 points once your Upper Subtotal reaches 63 or higher; otherwise 0.',
+        dice: [3, 3, 3, 3, 3],
+        highlight: [0, 1, 2],
+        calcText: 'Upper Subtotal >= 63',
+        scoreText: '+35 bonus points'
+      }
+    },
     { section: 'Lower Section' },
-    { id: 'threeKind', name: '3 of a Kind', type: 'sum' },
-    { id: 'fourKind', name: '4 of a Kind', type: 'sum' },
-    { id: 'fullHouse', name: 'Full House', type: 'fixed', val: 25 },
-    { id: 'smStraight', name: 'Sm. Straight', type: 'fixed', val: 30 },
-    { id: 'lgStraight', name: 'Lg. Straight', type: 'fixed', val: 40 },
-    { id: 'yahtzee', name: 'YAHTZEE', type: 'fixed', val: 50 },
-    { id: 'chance', name: 'Chance', type: 'sum' },
-    { id: 'yahtzeeBonus', name: 'Yahtzee Bonus', type: 'bonus' },
-    { calc: 'grandTotal', name: 'GRAND TOTAL' }
+    {
+      id: 'threeKind',
+      name: '3 of a Kind',
+      type: 'sum',
+      help: {
+        desc: 'At least three dice showing the same number.',
+        scoring: 'Add the total of ALL 5 dice together (not just the matching three).',
+        dice: [4, 4, 4, 2, 6],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: '4 + 4 + 4 + 2 + 6',
+        scoreText: '20 points'
+      }
+    },
+    {
+      id: 'fourKind',
+      name: '4 of a Kind',
+      type: 'sum',
+      help: {
+        desc: 'At least four dice showing the same number.',
+        scoring: 'Add the total of ALL 5 dice together (not just the matching four).',
+        dice: [5, 5, 5, 5, 3],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: '5 + 5 + 5 + 5 + 3',
+        scoreText: '23 points'
+      }
+    },
+    {
+      id: 'fullHouse',
+      name: 'Full House',
+      type: 'fixed',
+      val: 25,
+      help: {
+        desc: 'Three of one number and two of another number (a pair + three of a kind).',
+        scoring: 'Fixed score of 25 points, regardless of which numbers appear on the dice.',
+        dice: [3, 3, 3, 6, 6],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: 'Three 3s + Two 6s',
+        scoreText: '25 points'
+      }
+    },
+    {
+      id: 'smStraight',
+      name: 'Sm. Straight',
+      type: 'fixed',
+      val: 30,
+      help: {
+        desc: 'Any four dice in sequential numerical order (1-2-3-4, 2-3-4-5, or 3-4-5-6). The 5th die can be anything.',
+        scoring: 'Fixed score of 30 points.',
+        dice: [2, 3, 4, 5, 5],
+        highlight: [0, 1, 2, 3],
+        calcText: 'Sequence 2 - 3 - 4 - 5',
+        scoreText: '30 points'
+      }
+    },
+    {
+      id: 'lgStraight',
+      name: 'Lg. Straight',
+      type: 'fixed',
+      val: 40,
+      help: {
+        desc: 'All five dice in sequential numerical order (1-2-3-4-5 or 2-3-4-5-6).',
+        scoring: 'Fixed score of 40 points.',
+        dice: [1, 2, 3, 4, 5],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: 'Sequence 1 - 2 - 3 - 4 - 5',
+        scoreText: '40 points'
+      }
+    },
+    {
+      id: 'yahtzee',
+      name: 'YAHTZEE',
+      type: 'fixed',
+      val: 50,
+      help: {
+        desc: 'All five dice showing the exact same number (five of a kind).',
+        scoring: 'Fixed score of 50 points for your first Yahtzee.',
+        dice: [6, 6, 6, 6, 6],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: 'Five 6s',
+        scoreText: '50 points'
+      }
+    },
+    {
+      id: 'chance',
+      name: 'Chance',
+      type: 'sum',
+      help: {
+        desc: 'Any combination of dice — a catch-all box when your roll does not fit elsewhere.',
+        scoring: 'Add the total of ALL 5 dice together.',
+        dice: [2, 4, 5, 6, 6],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: '2 + 4 + 5 + 6 + 6',
+        scoreText: '23 points'
+      }
+    },
+    {
+      id: 'yahtzeeBonus',
+      name: 'Yahtzee Bonus',
+      type: 'bonus',
+      help: {
+        desc: 'Earned if you roll a second (or third) Yahtzee after already scoring 50 in the YAHTZEE box.',
+        scoring: 'Adds +100 bonus points per extra Yahtzee (plus you still score the dice in another open box).',
+        dice: [2, 2, 2, 2, 2],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: 'Extra Yahtzee rolled',
+        scoreText: '+100 points each'
+      }
+    },
+    {
+      calc: 'grandTotal',
+      name: 'GRAND TOTAL',
+      help: {
+        desc: 'Your final game score combining the Upper Subtotal, Upper Bonus (+35 if earned), and all Lower Section boxes.',
+        scoring: 'Highest Grand Total after all 13 rounds wins the game.',
+        dice: [6, 6, 6, 6, 6],
+        highlight: [0, 1, 2, 3, 4],
+        calcText: 'Upper + Bonus + Lower',
+        scoreText: 'Total Game Score'
+      }
+    }
   ];
 
   // Clean up legacy two-player default storage if present
@@ -727,6 +1040,56 @@
     renderScorecard();
   }
 
+  /* --- Dice SVG Renderer for Rule Helper --- */
+  function renderDieSvg(val, isHighlight) {
+    const pipCoords = {
+      1: [[50, 50]],
+      2: [[28, 28], [72, 72]],
+      3: [[28, 28], [50, 50], [72, 72]],
+      4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+      5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+      6: [[28, 25], [72, 25], [28, 50], [72, 50], [28, 75], [72, 75]]
+    };
+    const pips = (pipCoords[val] || []).map(([cx, cy]) =>
+      `<circle cx="${cx}" cy="${cy}" r="9" fill="currentColor" />`
+    ).join('');
+    return `<svg class="die-svg ${isHighlight ? 'highlight' : ''}" viewBox="0 0 100 100" aria-label="Die showing ${val}">${pips}</svg>`;
+  }
+
+  function openHelpModal(catIndex) {
+    const cat = CATEGORIES[catIndex];
+    if (!cat || !cat.help) return;
+
+    activeEdit = null;
+    document.getElementById('modalTitle').innerText = cat.name;
+
+    const h = cat.help;
+    const diceHtml = h.dice.map((val, i) => {
+      const isHi = h.highlight.includes(i);
+      if (h.isNumbers) {
+        return `<div class="die-svg ${isHi ? 'highlight' : ''}" style="display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;">${val}</div>`;
+      }
+      return renderDieSvg(val, isHi);
+    }).join('');
+
+    const body = document.getElementById('modalBody');
+    body.innerHTML = `
+      <p class="help-desc"><strong>Dice Throw:</strong> ${h.desc}</p>
+      <div class="help-scoring"><strong>How to Score:</strong> ${h.scoring}</div>
+      <div class="help-example-box">
+        <div class="help-example-label">Example Roll</div>
+        <div class="dice-row">${diceHtml}</div>
+        <div class="help-example-result">
+          <div>${h.calcText}</div>
+          <div class="help-example-score">&rarr; ${h.scoreText}</div>
+        </div>
+      </div>
+      <button class="btn-primary-large" onclick="closeModal()">Got It</button>
+    `;
+
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+
   /* --- Scorecard Logic --- */
   function calcTotals(scores) {
     const upperKeys = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
@@ -760,7 +1123,7 @@
     });
     rightHtml += '</div>';
 
-    CATEGORIES.forEach(cat => {
+    CATEGORIES.forEach((cat, catIdx) => {
       if (cat.section) {
         leftHtml += `<div class="grid-row section-header"><div class="cat-cell">${cat.section}</div></div>`;
         rightHtml += `<div class="grid-row section-header">`;
@@ -774,7 +1137,7 @@
 
       if (cat.calc) {
         const rowClass = cat.calc === 'grandTotal' ? 'grid-row grand-total' : 'grid-row total-row';
-        leftHtml += `<div class="${rowClass}"><div class="cat-cell">${cat.name}</div></div>`;
+        leftHtml += `<div class="${rowClass}"><div class="cat-cell help-clickable" onclick="openHelpModal(${catIdx})"><span>${cat.name}</span><span class="help-dot">?</span></div></div>`;
         rightHtml += `<div class="${rowClass}">`;
 
         state.players.forEach((p, idx) => {
@@ -794,7 +1157,7 @@
         return;
       }
 
-      leftHtml += `<div class="grid-row"><div class="cat-cell">${cat.name}</div></div>`;
+      leftHtml += `<div class="grid-row"><div class="cat-cell help-clickable" onclick="openHelpModal(${catIdx})"><span>${cat.name}</span><span class="help-dot">?</span></div></div>`;
       rightHtml += `<div class="grid-row">`;
       state.players.forEach((p, pIdx) => {
         const colW = colWidths[pIdx];
