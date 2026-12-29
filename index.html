@@ -522,6 +522,10 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
+  function hasActiveScores() {
+    return state.players && state.players.some(p => p.scores && Object.keys(p.scores).length > 0);
+  }
+
   /* --- Front Page / Setup Logic --- */
   function renderSetup() {
     const list = document.getElementById('playerSetupList');
@@ -538,7 +542,7 @@
     addBtn.style.display = setupNames.length >= 6 ? 'none' : 'block';
 
     const resumeBtn = document.getElementById('resumeGameBtn');
-    if (state.started) {
+    if (state.started && hasActiveScores()) {
       resumeBtn.classList.remove('hidden');
     } else {
       resumeBtn.classList.add('hidden');
@@ -731,6 +735,7 @@
   function resetGame() {
     if (confirm('Clear all scores for the current players?')) {
       state.players.forEach(p => p.scores = {});
+      state.started = false;
       saveState();
       renderScorecard();
     }
@@ -776,11 +781,8 @@
     }).catch(() => {});
   }
 
-  if (state.started) {
-    showGameView();
-  } else {
-    showSetupView();
-  }
+  // Always start on the Setup screen; show "Resume Current Game" if a game is in progress
+  showSetupView();
 </script>
 </body>
 </html>
