@@ -52,8 +52,12 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100dvh;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background-color: var(--bg);
       color: var(--text);
       display: flex;
@@ -225,42 +229,49 @@
       font-weight: 700;
     }
 
-    /* Scorecard Layout: Separate Sticky Header + Vertical/Horizontal Scroll Area */
+    /* Scorecard Layout: Single Horizontal Scroll + Single Vertical Scroll */
     .game-view {
       flex: 1;
       min-height: 0;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      overflow: hidden;
-      background: var(--bg);
-    }
-
-    .header-scroll {
-      flex-shrink: 0;
       width: 100%;
       overflow-x: auto;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-      z-index: 30;
+      overflow-y: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
 
-    .header-scroll::-webkit-scrollbar {
+    .game-view::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
     }
 
+    .grid-inner {
+      width: max-content;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+    }
+
+    .header-fixed {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+      z-index: 30;
+    }
+
     .body-scroll {
       flex: 1;
       min-height: 0;
-      width: 100%;
-      overflow: auto;
+      overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      background: var(--bg);
       padding-bottom: env(safe-area-inset-bottom);
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -272,53 +283,62 @@
       height: 0;
     }
 
-    table {
-      width: max-content;
-      border-collapse: separate;
-      border-spacing: 0;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-    }
-
-    th, td {
+    .grid-row {
+      display: flex;
+      align-items: stretch;
       border-bottom: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      padding: 10px 8px;
-      text-align: center;
-      font-size: 0.95rem;
-      white-space: nowrap;
     }
 
-    th {
+    .header-fixed .grid-row {
       border-bottom: none;
-      background: var(--surface);
-      font-weight: 700;
-      padding: 10px 6px;
     }
 
-    th:last-child, td:last-child {
-      border-right: none;
-    }
-
-    /* Sticky Left Column (Categories) */
-    th:first-child, td:first-child {
+    .cat-cell {
       width: 145px;
       min-width: 145px;
       max-width: 145px;
-      white-space: normal;
+      flex-shrink: 0;
+      padding: 10px 8px 10px 14px;
       text-align: left;
+      font-size: 0.95rem;
+      font-weight: 500;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
       position: -webkit-sticky;
       position: sticky;
       left: 0;
-      background: var(--surface);
       z-index: 20;
-      font-weight: 500;
-      padding-left: 14px;
       box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
-    th:first-child {
-      z-index: 25;
+    .header-fixed .cat-cell {
+      font-weight: 700;
+      padding: 12px 8px 12px 14px;
+      z-index: 35;
+    }
+
+    .val-cell {
+      flex-shrink: 0;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 0.95rem;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .val-cell:last-child {
+      border-right: none;
+    }
+
+    .header-fixed .val-cell {
+      padding: 10px 6px;
+      font-weight: 700;
     }
 
     /* Shrink-to-fit input using explicit character width + hidden span measurement */
@@ -333,7 +353,7 @@
       font-size: 0.95rem;
       text-align: center;
       padding: 2px 4px;
-      margin: 0 auto;
+      margin: 0;
       display: block;
     }
 
@@ -348,8 +368,12 @@
       padding: 0 4px;
     }
 
-    .section-header td {
-      background: var(--bg) !important;
+    .section-header {
+      background: var(--bg);
+    }
+
+    .section-header .cat-cell {
+      background: var(--bg);
       font-weight: 700;
       font-size: 0.8rem;
       text-transform: uppercase;
@@ -358,8 +382,10 @@
       padding: 8px 14px;
     }
 
-    .section-header td:not(:first-child) {
+    .section-header .val-cell {
+      background: var(--bg);
       border-right: none;
+      padding: 8px;
     }
 
     .subtext {
@@ -372,7 +398,7 @@
     .score-cell {
       cursor: pointer;
       font-weight: 600;
-      height: 44px;
+      min-height: 44px;
     }
 
     .score-cell.filled {
@@ -383,14 +409,16 @@
       color: var(--subtext);
     }
 
-    .total-row td {
-      background: var(--primary-light) !important;
+    .total-row .cat-cell,
+    .total-row .val-cell {
+      background: var(--primary-light);
       font-weight: 700;
     }
 
-    .grand-total td {
-      background: var(--primary) !important;
-      color: white !important;
+    .grand-total .cat-cell,
+    .grand-total .val-cell {
+      background: var(--primary);
+      color: white;
       font-size: 1.1rem;
       font-weight: 800;
     }
@@ -546,11 +574,9 @@
 
 <!-- Scorecard View -->
 <div id="gameView" class="game-view hidden">
-  <div id="headerScroll" class="header-scroll">
-    <table id="scorecardHeader"></table>
-  </div>
-  <div id="bodyScroll" class="body-scroll">
-    <table id="scorecardBody"></table>
+  <div class="grid-inner">
+    <div id="scorecardHeader" class="header-fixed"></div>
+    <div id="scorecardBody" class="body-scroll"></div>
   </div>
 </div>
 
@@ -617,62 +643,24 @@
   function measureTextWidth(text) {
     const span = document.getElementById('measureSpan');
     span.textContent = text || 'Player';
-    return Math.ceil(span.getBoundingClientRect().width) + 6;
+    const inputW = Math.min(130, Math.max(44, Math.ceil(span.getBoundingClientRect().width) + 6));
+    return inputW;
   }
 
-  function syncColumnWidths() {
-    const headerRow = document.querySelector('#scorecardHeader tr');
-    const bodyRows = document.querySelectorAll('#scorecardBody tr');
-    if (!headerRow) return;
+  function getColWidth(name) {
+    return measureTextWidth(name) + 16;
+  }
 
-    const ths = headerRow.children;
-    for (let i = 1; i < ths.length; i++) {
-      ths[i].style.width = '';
-      ths[i].style.minWidth = '';
-    }
-    bodyRows.forEach(row => {
-      for (let i = 1; i < row.children.length; i++) {
-        row.children[i].style.width = '';
-        row.children[i].style.minWidth = '';
-      }
+  function sizeNameInput(input, idx) {
+    const inputW = measureTextWidth(input.value);
+    const colW = inputW + 16;
+    input.style.width = inputW + 'px';
+
+    document.querySelectorAll(`[data-col="${idx}"]`).forEach(cell => {
+      cell.style.width = colW + 'px';
+      cell.style.minWidth = colW + 'px';
     });
-
-    for (let i = 1; i < ths.length; i++) {
-      const colWidth = Math.ceil(ths[i].getBoundingClientRect().width);
-      ths[i].style.width = colWidth + 'px';
-      ths[i].style.minWidth = colWidth + 'px';
-      bodyRows.forEach(row => {
-        if (row.children[i]) {
-          row.children[i].style.width = colWidth + 'px';
-          row.children[i].style.minWidth = colWidth + 'px';
-        }
-      });
-    }
   }
-
-  function sizeNameInput(input) {
-    input.style.width = measureTextWidth(input.value) + 'px';
-    syncColumnWidths();
-  }
-
-  // Keep horizontal scroll in sync between pinned player header and scorecard body
-  const headerScrollEl = document.getElementById('headerScroll');
-  const bodyScrollEl = document.getElementById('bodyScroll');
-  let syncingScroll = false;
-
-  headerScrollEl.addEventListener('scroll', () => {
-    if (syncingScroll) return;
-    syncingScroll = true;
-    bodyScrollEl.scrollLeft = headerScrollEl.scrollLeft;
-    requestAnimationFrame(() => { syncingScroll = false; });
-  });
-
-  bodyScrollEl.addEventListener('scroll', () => {
-    if (syncingScroll) return;
-    syncingScroll = true;
-    headerScrollEl.scrollLeft = bodyScrollEl.scrollLeft;
-    requestAnimationFrame(() => { syncingScroll = false; });
-  });
 
   /* --- Front Page / Setup Logic --- */
   function renderSetup() {
@@ -763,64 +751,66 @@
   }
 
   function renderScorecard() {
-    const headerTable = document.getElementById('scorecardHeader');
-    const bodyTable = document.getElementById('scorecardBody');
+    const headerEl = document.getElementById('scorecardHeader');
+    const bodyEl = document.getElementById('scorecardBody');
 
-    let headerHtml = '<thead><tr><th>Category</th>';
+    const colWidths = state.players.map(p => getColWidth(p.name));
+
+    let headerHtml = '<div class="grid-row"><div class="cat-cell">Category</div>';
     state.players.forEach((p, idx) => {
       const safeName = p.name.replace(/"/g, '&quot;');
-      const w = measureTextWidth(p.name);
-      headerHtml += `<th><input class="player-name" style="width:${w}px" value="${safeName}" oninput="sizeNameInput(this)" onchange="renamePlayer(${idx}, this.value)" /></th>`;
+      const inputW = measureTextWidth(p.name);
+      const colW = colWidths[idx];
+      headerHtml += `<div class="val-cell" data-col="${idx}" style="width:${colW}px;min-width:${colW}px"><input class="player-name" style="width:${inputW}px" value="${safeName}" oninput="sizeNameInput(this, ${idx})" onchange="renamePlayer(${idx}, this.value)" /></div>`;
     });
-    headerHtml += '</tr></thead>';
+    headerHtml += '</div>';
 
-    let bodyHtml = '<tbody>';
+    let bodyHtml = '';
     CATEGORIES.forEach(cat => {
       if (cat.section) {
-        bodyHtml += `<tr class="section-header"><td>${cat.section}</td>`;
-        state.players.forEach(() => {
-          bodyHtml += `<td></td>`;
+        bodyHtml += `<div class="grid-row section-header"><div class="cat-cell">${cat.section}</div>`;
+        state.players.forEach((_, idx) => {
+          const colW = colWidths[idx];
+          bodyHtml += `<div class="val-cell" data-col="${idx}" style="width:${colW}px;min-width:${colW}px"></div>`;
         });
-        bodyHtml += `</tr>`;
+        bodyHtml += `</div>`;
         return;
       }
 
       if (cat.calc) {
-        const rowClass = cat.calc === 'grandTotal' ? 'grand-total' : 'total-row';
-        bodyHtml += `<tr class="${rowClass}"><td>${cat.name}${cat.sub ? `<span class="subtext">${cat.sub}</span>` : ''}</td>`;
+        const rowClass = cat.calc === 'grandTotal' ? 'grid-row grand-total' : 'grid-row total-row';
+        bodyHtml += `<div class="${rowClass}"><div class="cat-cell">${cat.name}${cat.sub ? `<span class="subtext">${cat.sub}</span>` : ''}</div>`;
 
-        state.players.forEach(p => {
+        state.players.forEach((p, idx) => {
+          const colW = colWidths[idx];
           const totals = calcTotals(p.scores);
           if (cat.calc === 'upperBonus') {
             const diff = 63 - totals.upperSub;
             const display = totals.upperBonus > 0
               ? `<span class="bonus-achieved">+35</span>`
               : `<span class="bonus-progress">${diff} away</span>`;
-            bodyHtml += `<td>${display}</td>`;
+            bodyHtml += `<div class="val-cell" data-col="${idx}" style="width:${colW}px;min-width:${colW}px">${display}</div>`;
           } else {
-            bodyHtml += `<td>${totals[cat.calc]}</td>`;
+            bodyHtml += `<div class="val-cell" data-col="${idx}" style="width:${colW}px;min-width:${colW}px">${totals[cat.calc]}</div>`;
           }
         });
-        bodyHtml += '</tr>';
+        bodyHtml += '</div>';
         return;
       }
 
-      bodyHtml += `<tr><td>${cat.name}<span class="subtext">${cat.sub}</span></td>`;
+      bodyHtml += `<div class="grid-row"><div class="cat-cell">${cat.name}<span class="subtext">${cat.sub}</span></div>`;
       state.players.forEach((p, pIdx) => {
+        const colW = colWidths[pIdx];
         const val = p.scores[cat.id];
         const hasVal = val !== undefined && val !== null;
-        const cellClass = hasVal ? (val === 0 ? 'score-cell zero' : 'score-cell filled') : 'score-cell';
-        bodyHtml += `<td class="${cellClass}" onclick="openModal(${pIdx}, '${cat.id}')">${hasVal ? val : '&mdash;'}</td>`;
+        const cellClass = hasVal ? (val === 0 ? 'val-cell score-cell zero' : 'val-cell score-cell filled') : 'val-cell score-cell';
+        bodyHtml += `<div class="${cellClass}" data-col="${pIdx}" style="width:${colW}px;min-width:${colW}px" onclick="openModal(${pIdx}, '${cat.id}')">${hasVal ? val : '&mdash;'}</div>`;
       });
-      bodyHtml += '</tr>';
+      bodyHtml += '</div>';
     });
 
-    bodyHtml += '</tbody>';
-    headerTable.innerHTML = headerHtml;
-    bodyTable.innerHTML = bodyHtml;
-
-    syncColumnWidths();
-    headerScrollEl.scrollLeft = bodyScrollEl.scrollLeft;
+    headerEl.innerHTML = headerHtml;
+    bodyEl.innerHTML = bodyHtml;
   }
 
   function openModal(playerIdx, catId) {
