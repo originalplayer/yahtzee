@@ -229,121 +229,117 @@
       font-weight: 700;
     }
 
-    /* 4-Pane Locked Scorecard Architecture */
+    /* 2-Column Split Scorecard (Completely Independent Left & Right Panes) */
     .game-view {
       flex: 1;
       min-height: 0;
       width: 100%;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       overflow: hidden;
       background: var(--bg);
     }
 
-    /* Top Row: Fixed Top-Left Corner + Horizontally Scrolling Player Names */
-    .top-bar {
-      flex-shrink: 0;
-      display: flex;
-      width: 100%;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-      z-index: 30;
-    }
-
-    .corner-cell {
+    /* Left Pane: Fixed Width, Vertical Scroll Synced Only */
+    .left-pane {
       width: 145px;
       min-width: 145px;
       max-width: 145px;
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .corner-cell {
+      flex-shrink: 0;
+      width: 100%;
       padding: 12px 8px 12px 14px;
       font-size: 0.95rem;
       font-weight: 700;
       text-align: left;
       background: var(--surface);
-      border-right: 1px solid var(--border);
-      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
       display: flex;
       align-items: center;
-      z-index: 35;
+      z-index: 30;
     }
 
-    .players-header-track {
-      flex: 1;
-      min-width: 0;
-      overflow-x: auto;
-      overflow-y: hidden;
-      display: flex;
-      background: var(--surface);
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-
-    .players-header-track::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-
-    /* Main Vertical Scroll Area */
-    .vertical-scroll {
+    .left-scroll {
       flex: 1;
       min-height: 0;
       width: 100%;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
+      padding-bottom: env(safe-area-inset-bottom);
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
 
-    .vertical-scroll::-webkit-scrollbar {
+    .left-scroll::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
     }
 
-    .split-body {
-      display: flex;
-      align-items: flex-start;
-      width: 100%;
-      min-height: 100%;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    /* Left Column: Fixed Category Titles */
-    .left-col {
-      width: 145px;
-      min-width: 145px;
-      max-width: 145px;
-      flex-shrink: 0;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
-      z-index: 20;
-    }
-
-    /* Right Area: Horizontally Scrolling Scores */
-    .right-scores-track {
+    /* Right Pane: Horizontally Scrollable Track Containing Sticky Top Header + Vertical Scores */
+    .right-pane {
       flex: 1;
       min-width: 0;
       overflow-x: auto;
       overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
       background: var(--bg);
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
 
-    .right-scores-track::-webkit-scrollbar {
+    .right-pane::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
     }
 
-    .scores-grid {
+    .right-inner {
       width: max-content;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
       background: var(--surface);
       border-right: 1px solid var(--border);
+    }
+
+    .players-header-row {
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+      z-index: 20;
+    }
+
+    .right-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: env(safe-area-inset-bottom);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .right-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     .grid-row {
@@ -380,7 +376,7 @@
       border-right: none;
     }
 
-    .players-header-track .val-cell {
+    .players-header-row .val-cell {
       padding: 10px 6px;
       font-weight: 700;
     }
@@ -615,18 +611,16 @@
   </div>
 </div>
 
-<!-- Scorecard View (4-Pane Locked Layout) -->
+<!-- Scorecard View (2-Column Locked Layout) -->
 <div id="gameView" class="game-view hidden">
-  <div class="top-bar">
-    <div class="corner-cell">Category</div>
-    <div id="playersHeaderTrack" class="players-header-track"></div>
+  <div class="left-pane">
+    <div id="cornerCell" class="corner-cell">Category</div>
+    <div id="leftScroll" class="left-scroll"></div>
   </div>
-  <div id="verticalScroll" class="vertical-scroll">
-    <div class="split-body">
-      <div id="leftCategoriesCol" class="left-col"></div>
-      <div id="rightScoresTrack" class="right-scores-track">
-        <div id="scoresGrid" class="scores-grid"></div>
-      </div>
+  <div id="rightPane" class="right-pane">
+    <div class="right-inner">
+      <div id="playersHeaderRow" class="players-header-row"></div>
+      <div id="rightScroll" class="right-scroll"></div>
     </div>
   </div>
 </div>
@@ -714,8 +708,18 @@
   }
 
   function syncRowHeights() {
-    const leftRows = document.querySelectorAll('#leftCategoriesCol .grid-row');
-    const rightRows = document.querySelectorAll('#scoresGrid .grid-row');
+    const cornerEl = document.getElementById('cornerCell');
+    const headerRowEl = document.getElementById('playersHeaderRow');
+    if (cornerEl && headerRowEl) {
+      cornerEl.style.height = '';
+      headerRowEl.style.height = '';
+      const hh = Math.max(cornerEl.offsetHeight, headerRowEl.offsetHeight);
+      cornerEl.style.height = hh + 'px';
+      headerRowEl.style.height = hh + 'px';
+    }
+
+    const leftRows = document.querySelectorAll('#leftScroll .grid-row');
+    const rightRows = document.querySelectorAll('#rightScroll .grid-row');
     leftRows.forEach((leftRow, idx) => {
       const rightRow = rightRows[idx];
       if (!rightRow) return;
@@ -727,23 +731,23 @@
     });
   }
 
-  // Keep horizontal scroll locked between top player names bar and bottom score columns
-  const headerTrack = document.getElementById('playersHeaderTrack');
-  const scoresTrack = document.getElementById('rightScoresTrack');
-  let syncingX = false;
+  // Keep vertical scroll locked between left category headings and right score columns
+  const leftScrollEl = document.getElementById('leftScroll');
+  const rightScrollEl = document.getElementById('rightScroll');
+  let syncingY = false;
 
-  headerTrack.addEventListener('scroll', () => {
-    if (syncingX) return;
-    syncingX = true;
-    scoresTrack.scrollLeft = headerTrack.scrollLeft;
-    requestAnimationFrame(() => { syncingX = false; });
+  leftScrollEl.addEventListener('scroll', () => {
+    if (syncingY) return;
+    syncingY = true;
+    rightScrollEl.scrollTop = leftScrollEl.scrollTop;
+    requestAnimationFrame(() => { syncingY = false; });
   });
 
-  scoresTrack.addEventListener('scroll', () => {
-    if (syncingX) return;
-    syncingX = true;
-    headerTrack.scrollLeft = scoresTrack.scrollLeft;
-    requestAnimationFrame(() => { syncingX = false; });
+  rightScrollEl.addEventListener('scroll', () => {
+    if (syncingY) return;
+    syncingY = true;
+    leftScrollEl.scrollTop = rightScrollEl.scrollTop;
+    requestAnimationFrame(() => { syncingY = false; });
   });
 
   /* --- Front Page / Setup Logic --- */
@@ -835,9 +839,9 @@
   }
 
   function renderScorecard() {
-    const headerEl = document.getElementById('playersHeaderTrack');
-    const leftColEl = document.getElementById('leftCategoriesCol');
-    const scoresGridEl = document.getElementById('scoresGrid');
+    const headerEl = document.getElementById('playersHeaderRow');
+    const leftColEl = document.getElementById('leftScroll');
+    const rightScoresEl = document.getElementById('rightScroll');
 
     const colWidths = state.players.map(p => getColWidth(p.name));
 
@@ -900,10 +904,10 @@
 
     headerEl.innerHTML = headerHtml;
     leftColEl.innerHTML = leftHtml;
-    scoresGridEl.innerHTML = rightHtml;
+    rightScoresEl.innerHTML = rightHtml;
 
     syncRowHeights();
-    headerTrack.scrollLeft = scoresTrack.scrollLeft;
+    leftScrollEl.scrollTop = rightScrollEl.scrollTop;
   }
 
   function openModal(playerIdx, catId) {
