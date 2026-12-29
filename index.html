@@ -781,12 +781,7 @@
       name: 'Upper Subtotal',
       help: {
         desc: 'Automatically totals your six Upper Section scores (Aces through Sixes).',
-        scoring: 'Aim for 63 or more (equivalent to rolling three of each number) to unlock the +35 Upper Bonus.',
-        dice: [3, 6, 9, 12, 15],
-        isNumbers: true,
-        highlight: [0, 1, 2, 3, 4],
-        calcText: '3 + 6 + 9 + 12 + 15 + 18',
-        scoreText: '63 points (Unlocks +35 Bonus!)'
+        scoring: 'Aim for 63 or more (equivalent to rolling three of each number) to unlock the +35 Upper Bonus.'
       }
     },
     {
@@ -794,11 +789,7 @@
       name: 'Bonus (+35)',
       help: {
         desc: 'Reward for scoring 63 or more points in the Upper Section.',
-        scoring: 'Automatically awards +35 points once your Upper Subtotal reaches 63 or higher; otherwise 0.',
-        dice: [3, 3, 3, 3, 3],
-        highlight: [0, 1, 2],
-        calcText: 'Upper Subtotal >= 63',
-        scoreText: '+35 bonus points'
+        scoring: 'Automatically awards +35 points once your Upper Subtotal reaches 63 or higher; otherwise 0.'
       }
     },
     { section: 'Lower Section' },
@@ -915,11 +906,7 @@
       name: 'GRAND TOTAL',
       help: {
         desc: 'Your final game score combining the Upper Subtotal, Upper Bonus (+35 if earned), and all Lower Section boxes.',
-        scoring: 'Highest Grand Total after all 13 rounds wins the game.',
-        dice: [6, 6, 6, 6, 6],
-        highlight: [0, 1, 2, 3, 4],
-        calcText: 'Upper + Bonus + Lower',
-        scoreText: 'Total Game Score'
+        scoring: 'Highest Grand Total after all 13 rounds wins the game.'
       }
     }
   ];
@@ -1064,26 +1051,31 @@
     document.getElementById('modalTitle').innerText = cat.name;
 
     const h = cat.help;
-    const diceHtml = h.dice.map((val, i) => {
-      const isHi = h.highlight.includes(i);
-      if (h.isNumbers) {
-        return `<div class="die-svg ${isHi ? 'highlight' : ''}" style="display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;">${val}</div>`;
-      }
-      return renderDieSvg(val, isHi);
-    }).join('');
+    let exampleHtml = '';
+
+    if (h.dice) {
+      const diceHtml = h.dice.map((val, i) => {
+        const isHi = h.highlight.includes(i);
+        return renderDieSvg(val, isHi);
+      }).join('');
+
+      exampleHtml = `
+        <div class="help-example-box">
+          <div class="help-example-label">Example Roll</div>
+          <div class="dice-row">${diceHtml}</div>
+          <div class="help-example-result">
+            <div>${h.calcText}</div>
+            <div class="help-example-score">&rarr; ${h.scoreText}</div>
+          </div>
+        </div>
+      `;
+    }
 
     const body = document.getElementById('modalBody');
     body.innerHTML = `
-      <p class="help-desc"><strong>Dice Throw:</strong> ${h.desc}</p>
+      <p class="help-desc"><strong>${h.dice ? 'Dice Throw:' : 'Summary:'}</strong> ${h.desc}</p>
       <div class="help-scoring"><strong>How to Score:</strong> ${h.scoring}</div>
-      <div class="help-example-box">
-        <div class="help-example-label">Example Roll</div>
-        <div class="dice-row">${diceHtml}</div>
-        <div class="help-example-result">
-          <div>${h.calcText}</div>
-          <div class="help-example-score">&rarr; ${h.scoreText}</div>
-        </div>
-      </div>
+      ${exampleHtml}
       <button class="btn-primary-large" onclick="closeModal()">Got It</button>
     `;
 
