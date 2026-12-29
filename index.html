@@ -548,7 +548,7 @@
 
 <div id="updateBanner" class="update-banner">
   <span>A new version is available.</span>
-  <button onclick="applyUpdate()">Refresh</button>
+  <button id="refreshBtn" onclick="applyUpdate()">Refresh</button>
 </div>
 
 <!-- Front Page: Player Setup -->
@@ -886,21 +886,38 @@
     }
   }
 
-  function applyUpdate() {
-    if (waitingWorker) {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    } else {
-      window.location.reload();
-    }
+  async function applyUpdate() {
+    const btn = document.getElementById('refreshBtn');
+    if (btn) btn.innerText = 'Updating...';
+
+    try {
+      // Wipe all Service Worker caches first so the next load cannot pull old files
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+    } catch (e) {}
+
+    // Cache-busted navigation forces iOS standalone PWA to fetch fresh index.html
+    setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
+    }, 150);
   }
 
-  /* --- Service Worker: Instant Load + Non-Blocking Background Updates --- */
+  /* --- Service Worker: Instant Load + Reliable iOS PWA Updates --- */
   if ('serviceWorker' in navigator) {
     let refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!refreshing) {
         refreshing = true;
-        window.location.reload();
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', Date.now().toString());
+        window.location.replace(url.toString());
       }
     });
 
@@ -921,8 +938,13 @@
         });
       });
 
-      // Defer update check slightly so initial render is completely unblocked
+      // Check for updates after initial render and whenever the PWA returns to foreground
       setTimeout(() => reg.update().catch(() => {}), 2000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
     }).catch(() => {});
   }
 

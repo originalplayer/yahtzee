@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yahtzee-pwa-v19';
+const CACHE_NAME = 'yahtzee-pwa-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -30,20 +30,23 @@ self.addEventListener('message', event => {
 });
 
 // Stale-While-Revalidate: Serve cached copy immediately for instant startup,
-// while updating the cache in the background from the server.
+// while updating the cache in the background from the server (ignoring query strings).
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
-      const cachedResponse = await cache.match(event.request);
+      const cachedResponse = await cache.match(event.request, { ignoreSearch: true });
 
       const networkFetch = (async () => {
         try {
           const preloadResponse = await event.preloadResponse;
-          const networkResponse = preloadResponse || await fetch(event.request);
+          const freshReq = new Request(event.request.url, { cache: 'no-cache' });
+          const networkResponse = preloadResponse || await fetch(freshReq);
           if (networkResponse && networkResponse.ok) {
-            cache.put(event.request, networkResponse.clone());
+            const cleanUrl = new URL(event.request.url);
+            cleanUrl.search = '';
+            cache.put(cleanUrl.toString(), networkResponse.clone());
           }
           return networkResponse;
         } catch (err) {
