@@ -96,6 +96,96 @@
       opacity: 0.7;
     }
 
+    /* Setup Screen Styles */
+    .setup-container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .setup-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+
+    .setup-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+    }
+
+    .setup-card p {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--subtext);
+    }
+
+    .player-setup-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .player-setup-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .player-setup-row input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .remove-player-btn {
+      background: var(--bg);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .setup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+      width: 100%;
+    }
+
+    .btn-primary-large {
+      background: var(--primary);
+      color: white;
+      padding: 14px;
+      font-size: 1.05rem;
+      border-radius: 12px;
+      width: 100%;
+      font-weight: 700;
+    }
+
+    /* Scorecard Table Styles */
     .table-container {
       overflow-x: auto;
       background: var(--surface);
@@ -196,6 +286,7 @@
       font-weight: 700;
     }
 
+    /* Modal Styles */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -214,6 +305,8 @@
       background: var(--surface);
       width: 100%;
       max-width: 500px;
+      max-height: 85vh;
+      overflow-y: auto;
       border-radius: 20px 20px 0 0;
       padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px);
       animation: slideUp 0.2s ease-out;
@@ -250,16 +343,26 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 12px;
+    }
+
+    .sum-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
     }
 
     .opt-btn {
       background: var(--bg);
       color: var(--text);
-      padding: 14px 8px;
-      font-size: 1.1rem;
+      padding: 14px 6px;
+      font-size: 1.05rem;
       border-radius: 12px;
       border: 1px solid var(--border);
+    }
+
+    .sum-grid .opt-btn {
+      padding: 12px 4px;
+      font-size: 1rem;
     }
 
     .opt-btn.primary {
@@ -268,27 +371,22 @@
       border: none;
     }
 
+    .opt-btn.scratch {
+      grid-column: 1 / -1;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+
     .opt-btn.clear {
-      grid-column: span 3;
+      grid-column: 1 / -1;
       color: var(--primary);
       font-size: 0.95rem;
-      padding: 10px;
-    }
-
-    .custom-input-group {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .custom-input-group input {
-      flex: 1;
       padding: 12px;
-      font-size: 1.1rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
@@ -296,16 +394,32 @@
 
 <header>
   <h1>&#127922; Yahtzee</h1>
-  <div class="header-actions">
-    <button onclick="addPlayer()">+ Player</button>
-    <button onclick="resetGame()">New Game</button>
+  <div class="header-actions" id="gameHeaderActions">
+    <button onclick="openSetup()">Setup</button>
+    <button onclick="resetGame()">Clear Scores</button>
   </div>
 </header>
 
-<div class="table-container">
+<!-- Front Page: Player Setup -->
+<div id="setupView" class="setup-container">
+  <div class="setup-card">
+    <h2>Game Setup</h2>
+    <p>Enter player names below (1 to 6 players).</p>
+    <div id="playerSetupList" class="player-setup-list"></div>
+    <div class="setup-actions">
+      <button id="addSetupPlayerBtn" class="btn-secondary" onclick="addSetupPlayer()">+ Add Another Player</button>
+      <button class="btn-primary-large" onclick="startGame()">Start Game</button>
+      <button id="resumeGameBtn" class="btn-secondary hidden" onclick="resumeGame()">Resume Current Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scorecard View -->
+<div id="gameView" class="table-container hidden">
   <table id="scorecard"></table>
 </div>
 
+<!-- Score Picker Modal -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
@@ -340,18 +454,92 @@
   ];
 
   let state = JSON.parse(localStorage.getItem('yahtzeeState')) || {
+    started: false,
     players: [
-      { name: 'Player 1', scores: {} },
-      { name: 'Player 2', scores: {} }
+      { name: 'Player 1', scores: {} }
     ]
   };
 
+  let setupNames = state.players.map(p => p.name);
   let activeEdit = null;
 
   function saveState() {
     localStorage.setItem('yahtzeeState', JSON.stringify(state));
   }
 
+  /* --- Front Page / Setup Logic --- */
+  function renderSetup() {
+    const list = document.getElementById('playerSetupList');
+    let html = '';
+    setupNames.forEach((name, idx) => {
+      html += `<div class="player-setup-row">
+        <input type="text" value="${name.replace(/"/g, '&quot;')}" placeholder="Player ${idx + 1}" oninput="updateSetupName(${idx}, this.value)" />
+        ${setupNames.length > 1 ? `<button class="remove-player-btn" onclick="removeSetupPlayer(${idx})" aria-label="Remove player">&#10005;</button>` : ''}
+      </div>`;
+    });
+    list.innerHTML = html;
+
+    const addBtn = document.getElementById('addSetupPlayerBtn');
+    addBtn.style.display = setupNames.length >= 6 ? 'none' : 'block';
+
+    const resumeBtn = document.getElementById('resumeGameBtn');
+    if (state.started) {
+      resumeBtn.classList.remove('hidden');
+    } else {
+      resumeBtn.classList.add('hidden');
+    }
+  }
+
+  function updateSetupName(idx, val) {
+    setupNames[idx] = val;
+  }
+
+  function addSetupPlayer() {
+    if (setupNames.length >= 6) return;
+    setupNames.push(`Player ${setupNames.length + 1}`);
+    renderSetup();
+  }
+
+  function removeSetupPlayer(idx) {
+    if (setupNames.length <= 1) return;
+    setupNames.splice(idx, 1);
+    renderSetup();
+  }
+
+  function startGame() {
+    state.players = setupNames.map((name, idx) => ({
+      name: name.trim() || `Player ${idx + 1}`,
+      scores: {}
+    }));
+    state.started = true;
+    saveState();
+    showGameView();
+  }
+
+  function resumeGame() {
+    showGameView();
+  }
+
+  function openSetup() {
+    setupNames = state.players.map(p => p.name);
+    showSetupView();
+  }
+
+  function showSetupView() {
+    document.getElementById('setupView').classList.remove('hidden');
+    document.getElementById('gameView').classList.add('hidden');
+    document.getElementById('gameHeaderActions').classList.add('hidden');
+    renderSetup();
+  }
+
+  function showGameView() {
+    document.getElementById('setupView').classList.add('hidden');
+    document.getElementById('gameView').classList.remove('hidden');
+    document.getElementById('gameHeaderActions').classList.remove('hidden');
+    renderScorecard();
+  }
+
+  /* --- Scorecard Logic --- */
   function calcTotals(scores) {
     const upperKeys = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
     const lowerKeys = ['threeKind', 'fourKind', 'fullHouse', 'smStraight', 'lgStraight', 'yahtzee', 'chance', 'yahtzeeBonus'];
@@ -367,12 +555,12 @@
     };
   }
 
-  function render() {
+  function renderScorecard() {
     const table = document.getElementById('scorecard');
     let html = '<thead><tr><th>Category</th>';
     
     state.players.forEach((p, idx) => {
-      html += `<th><input class="player-name" value="${p.name}" onchange="renamePlayer(${idx}, this.value)" /></th>`;
+      html += `<th><input class="player-name" value="${p.name.replace(/"/g, '&quot;')}" onchange="renamePlayer(${idx}, this.value)" /></th>`;
     });
     html += '</tr></thead><tbody>';
 
@@ -423,39 +611,37 @@
 
     document.getElementById('modalTitle').innerText = `${player.name}: ${cat.name}`;
     const body = document.getElementById('modalBody');
-    let html = '<div class="options-grid">';
+    let html = '';
 
     if (cat.type === 'dice') {
+      html += '<div class="options-grid">';
       for (let i = 0; i <= 5; i++) {
         const score = i * cat.face;
         html += `<button class="opt-btn ${i > 0 ? 'primary' : ''}" onclick="setScore(${score})">${score} <span style="font-size:0.75rem;opacity:0.8">(${i}x)</span></button>`;
       }
+      html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
     } else if (cat.type === 'fixed') {
+      html += '<div class="options-grid">';
       html += `<button class="opt-btn primary" style="grid-column: span 2" onclick="setScore(${cat.val})">Score ${cat.val}</button>`;
       html += `<button class="opt-btn" onclick="setScore(0)">0 (Scratch)</button>`;
+      html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
     } else if (cat.type === 'bonus') {
       const current = player.scores[catId] || 0;
+      html += '<div class="options-grid">';
       html += `<button class="opt-btn primary" style="grid-column: span 2" onclick="setScore(${current + 100})">+100 Bonus (Total: ${current + 100})</button>`;
       html += `<button class="opt-btn" onclick="setScore(0)">0</button>`;
+      html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
     } else if (cat.type === 'sum') {
-      html += `<button class="opt-btn" style="grid-column: span 3" onclick="setScore(0)">0 (Scratch)</button>`;
-      html += `</div><div class="custom-input-group"><input type="number" id="customScoreInput" inputmode="numeric" placeholder="Enter dice total (5-30)" min="0" max="30" /><button class="opt-btn primary" onclick="submitCustomScore()">Save</button></div><div class="options-grid" style="margin-top:12px;">`;
+      html += '<div class="sum-grid">';
+      html += `<button class="opt-btn scratch" onclick="setScore(0)">0 (Scratch)</button>`;
+      for (let i = 1; i <= 30; i++) {
+        html += `<button class="opt-btn primary" onclick="setScore(${i})">${i}</button>`;
+      }
+      html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
     }
 
-    html += `<button class="opt-btn clear" onclick="setScore(undefined)">Clear Entry</button></div>`;
     body.innerHTML = html;
-
     document.getElementById('modalOverlay').classList.add('active');
-    if (cat.type === 'sum') {
-      setTimeout(() => document.getElementById('customScoreInput').focus(), 100);
-    }
-  }
-
-  function submitCustomScore() {
-    const val = parseInt(document.getElementById('customScoreInput').value, 10);
-    if (!isNaN(val) && val >= 0) {
-      setScore(val);
-    }
   }
 
   function setScore(val) {
@@ -467,7 +653,7 @@
       state.players[playerIdx].scores[catId] = val;
     }
     saveState();
-    render();
+    renderScorecard();
     closeModal();
   }
 
@@ -483,21 +669,11 @@
     saveState();
   }
 
-  function addPlayer() {
-    if (state.players.length >= 6) {
-      alert('Maximum 6 players supported.');
-      return;
-    }
-    state.players.push({ name: `Player ${state.players.length + 1}`, scores: {} });
-    saveState();
-    render();
-  }
-
   function resetGame() {
-    if (confirm('Start a new game? This will clear all scores.')) {
+    if (confirm('Clear all scores for the current players?')) {
       state.players.forEach(p => p.scores = {});
       saveState();
-      render();
+      renderScorecard();
     }
   }
 
@@ -505,7 +681,11 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  render();
+  if (state.started) {
+    showGameView();
+  } else {
+    showSetupView();
+  }
 </script>
 </body>
 </html>
