@@ -217,14 +217,15 @@
       width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      background: var(--surface);
+      background: var(--bg);
     }
 
     table {
       width: max-content;
-      min-width: 100%;
       border-collapse: separate;
       border-spacing: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
     }
 
     th, td {
@@ -234,6 +235,10 @@
       text-align: center;
       font-size: 0.95rem;
       white-space: nowrap;
+    }
+
+    th:last-child, td:last-child {
+      border-right: none;
     }
 
     th:first-child, td:first-child {
@@ -262,37 +267,31 @@
       z-index: 25;
     }
 
-    /* Auto-sizing wrapper so input shrinks/grows to exact text width */
-    .name-sizer {
-      display: inline-grid;
-      align-items: center;
-      justify-items: center;
-      min-width: 54px;
-      max-width: 140px;
-      position: relative;
-    }
-
-    .name-sizer::after {
-      content: attr(data-value) " ";
-      visibility: hidden;
-      white-space: pre;
-      grid-area: 1 / 1;
-      font-weight: 700;
-      font-size: 0.95rem;
-      padding: 2px 6px;
-    }
-
+    /* Shrink-to-fit input using explicit character width + hidden span measurement */
     .player-name {
-      grid-area: 1 / 1;
-      width: 100%;
-      min-width: 0;
+      box-sizing: content-box;
+      min-width: 44px;
+      max-width: 130px;
       border: none;
       background: transparent;
       color: var(--text);
       font-weight: 700;
       font-size: 0.95rem;
       text-align: center;
-      padding: 2px 6px;
+      padding: 2px 4px;
+      margin: 0 auto;
+      display: block;
+    }
+
+    .measure-span {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      visibility: hidden;
+      white-space: pre;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0 4px;
     }
 
     .section-header td {
@@ -490,6 +489,8 @@
   <table id="scorecard"></table>
 </div>
 
+<span id="measureSpan" class="measure-span"></span>
+
 <!-- Score Picker Modal -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
@@ -546,6 +547,16 @@
 
   function hasActiveScores() {
     return state.players && state.players.some(p => p.scores && Object.keys(p.scores).length > 0);
+  }
+
+  function measureTextWidth(text) {
+    const span = document.getElementById('measureSpan');
+    span.textContent = text || 'Player';
+    return Math.ceil(span.getBoundingClientRect().width) + 6;
+  }
+
+  function sizeNameInput(input) {
+    input.style.width = measureTextWidth(input.value) + 'px';
   }
 
   /* --- Front Page / Setup Logic --- */
@@ -642,7 +653,8 @@
     
     state.players.forEach((p, idx) => {
       const safeName = p.name.replace(/"/g, '&quot;');
-      html += `<th><span class="name-sizer" data-value="${safeName}"><input class="player-name" value="${safeName}" oninput="this.parentNode.dataset.value = this.value" onchange="renamePlayer(${idx}, this.value)" /></span></th>`;
+      const w = measureTextWidth(p.name);
+      html += `<th><input class="player-name" style="width:${w}px" value="${safeName}" oninput="sizeNameInput(this)" onchange="renamePlayer(${idx}, this.value)" /></th>`;
     });
     html += '</tr></thead><tbody>';
 
