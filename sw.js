@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yahtzee-pwa-v6';
+const CACHE_NAME = 'yahtzee-pwa-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -7,43 +7,51 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.all(
-        ASSETS.map(url =>
-          fetch(new Request(url, { cache: 'reload' })).then(response => {
-            if (response.ok) {
-              return cache.put(url, response);
-            }
-          })
-        )
-      )
-    )
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
+    Promise.all([
+      caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      ),
+      self.registration.navigationPreload ? self.registration.navigationPreload.enable() : Promise.resolve()
+    ])
   );
   self.clients.claim();
 });
 
-// Network-First Strategy: Always fetch latest from server, fall back to cache only if offline
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+// Stale-While-Revalidate: Serve cached copy immediately for instant startup,
+// while updating the cache in the background from the server.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    fetch(new Request(event.request, { cache: 'no-cache' }))
-      .then(networkResponse => {
-        if (networkResponse && networkResponse.ok) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+    caches.open(CACHE_NAME).then(async cache => {
+      const cachedResponse = await cache.match(event.request);
+
+      const networkFetch = (async () => {
+        try {
+          const preloadResponse = await event.preloadResponse;
+          const networkResponse = preloadResponse || await fetch(event.request);
+          if (networkResponse && networkResponse.ok) {
+            cache.put(event.request, networkResponse.clone());
+          }
+          return networkResponse;
+        } catch (err) {
+          return null;
         }
-        return networkResponse;
-      })
-      .catch(() => caches.match(event.request))
+      })();
+
+      return cachedResponse || networkFetch;
+    })
   );
 });

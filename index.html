@@ -96,6 +96,33 @@
       opacity: 0.7;
     }
 
+    /* Update Toast Banner */
+    .update-banner {
+      display: none;
+      background: var(--surface);
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    .update-banner.visible {
+      display: flex;
+    }
+
+    .update-banner button {
+      background: var(--primary);
+      color: white;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
     /* Setup Screen Styles */
     .setup-container {
       max-width: 500px;
@@ -187,49 +214,63 @@
 
     /* Scorecard Table Styles */
     .table-container {
+      width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--surface);
     }
 
     table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
     }
 
     th, td {
       border-bottom: 1px solid var(--border);
       border-right: 1px solid var(--border);
-      padding: 10px 8px;
+      padding: 10px 10px;
       text-align: center;
       font-size: 0.95rem;
+      min-width: 112px;
     }
 
     th:first-child, td:first-child {
-      width: 145px;
+      width: 148px;
+      min-width: 148px;
+      max-width: 148px;
       text-align: left;
+      position: -webkit-sticky;
       position: sticky;
       left: 0;
       background: var(--surface);
-      z-index: 10;
+      z-index: 20;
       font-weight: 500;
       padding-left: 14px;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
     }
 
     th {
       background: var(--surface);
       font-weight: 700;
-      padding: 12px 6px;
+      padding: 12px 8px;
+    }
+
+    th:first-child {
+      z-index: 25;
     }
 
     .player-name {
       width: 100%;
+      min-width: 92px;
       border: none;
       background: transparent;
       color: var(--text);
       font-weight: 700;
       font-size: 0.95rem;
       text-align: center;
+      padding: 2px 4px;
     }
 
     .section-header td {
@@ -240,6 +281,10 @@
       letter-spacing: 0.5px;
       color: var(--subtext);
       padding: 8px 14px;
+    }
+
+    .section-header td:not(:first-child) {
+      border-right: none;
     }
 
     .subtext {
@@ -399,6 +444,11 @@
   </div>
 </header>
 
+<div id="updateBanner" class="update-banner">
+  <span>A new version is available.</span>
+  <button onclick="applyUpdate()">Refresh</button>
+</div>
+
 <!-- Front Page: Player Setup -->
 <div id="setupView" class="setup-container">
   <div class="setup-card">
@@ -466,6 +516,7 @@
 
   let setupNames = state.players.length ? state.players.map(p => p.name) : ['Player 1'];
   let activeEdit = null;
+  let waitingWorker = null;
 
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -570,7 +621,11 @@
 
     CATEGORIES.forEach(cat => {
       if (cat.section) {
-        html += `<tr class="section-header"><td colspan="${state.players.length + 1}">${cat.section}</td></tr>`;
+        html += `<tr class="section-header"><td>${cat.section}</td>`;
+        state.players.forEach(() => {
+          html += `<td></td>`;
+        });
+        html += `</tr>`;
         return;
       }
 
@@ -681,7 +736,15 @@
     }
   }
 
-  /* --- Service Worker: Check for Server Updates Automatically --- */
+  function applyUpdate() {
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+      window.location.reload();
+    }
+  }
+
+  /* --- Service Worker: Instant Load + Non-Blocking Background Updates --- */
   if ('serviceWorker' in navigator) {
     let refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -692,12 +755,24 @@
     });
 
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
-      reg.update();
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          reg.update();
-        }
+      if (reg.waiting) {
+        waitingWorker = reg.waiting;
+        document.getElementById('updateBanner').classList.add('visible');
+      }
+
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            waitingWorker = newWorker;
+            document.getElementById('updateBanner').classList.add('visible');
+          }
+        });
       });
+
+      // Defer update check slightly so initial render is completely unblocked
+      setTimeout(() => reg.update().catch(() => {}), 2000);
     }).catch(() => {});
   }
 
