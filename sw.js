@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yahtzee-pwa-v23';
+const CACHE_NAME = 'yahtzee-pwa-v24';
 const ASSETS = [
   './',
   './index.html',
